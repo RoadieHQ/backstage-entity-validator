@@ -1,6 +1,7 @@
 const core = require('@actions/core');
 const glob = require('glob');
 const { validateFromFile } = require('@roadiehq/roadie-backstage-entity-validator');
+const { validateEntitiesExplicitKindRefs } = require('./entityRefs');
 
 const usage = `
 Usage: validate-entity [OPTION] [FILE]
@@ -22,7 +23,8 @@ async function validate(files, { github, verbose, validationSchemaFileLocation }
         core.setOutput('time', new Date().toTimeString());
       }
  
-      await validateFromFile(file, verbose, validationSchemaFileLocation);
+      const entities = await validateFromFile(file, verbose, validationSchemaFileLocation);
+      validateEntitiesExplicitKindRefs(entities);
     } catch (err) {
       if (github) {
         core.setFailed(`Action failed with error: ${err.message}`);
