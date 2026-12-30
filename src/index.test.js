@@ -65,6 +65,36 @@ describe('backstage-entity-validator', () => {
       expect(validateFromFile).toHaveBeenNthCalledWith(2, 'file2.yaml', true, undefined);
     });
 
+
+    it('returns 1 when dependsOn entity refs are malformed', async () => {
+      validateFromFile.mockResolvedValue([
+        {
+          apiVersion: 'backstage.io/v1alpha1',
+          kind: 'Component',
+          metadata: { name: 'demo' },
+          spec: {
+            type: 'service',
+            lifecycle: 'production',
+            owner: 'team-name',
+            dependsOn: ['resource/default:kinesis-stream'],
+          },
+        },
+      ]);
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+
+      const result = await validate(['bad.yaml'], {
+        github: false,
+        verbose: true,
+        validationSchemaFileLocation: undefined
+      });
+
+      expect(result).toBe(1);
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('missing or empty kind')
+      );
+      consoleSpy.mockRestore();
+    });
+
     it('returns 1 when validation fails', async () => {
       validateFromFile.mockRejectedValue(new Error('Invalid entity'));
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
